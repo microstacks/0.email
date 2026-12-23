@@ -26,29 +26,23 @@ volume together.
 
 ## Local preview
 
-Build the two application images from the pinned source. The helper builds
-images only; it does not generate or assemble the stack.
+With Microstacks installed, deploy directly from GitHub:
 
 ```sh
-ZERO_ORIGIN=http://0.email.microstacks.local sh build.sh
-```
-
-Make `zero-web:4b642df` and `zero-api:4b642df` available to the Microstacks
-Docker engine. If you built them with a separate engine, use `docker save`
-and `docker load` to transfer them. For multiple nodes, publish both images
-to an accessible registry and update their `.block` references.
-
-From the repository root, deploy the checked-in definition directly:
-
-```sh
-stack deploy --stack . 0.email
+stack deploy https://github.com/microstacks/0.email
 stack ps -r 0.email.microstacks.local
 ```
 
-Check `/`, `/health`, and `/api/public/providers`. For a different public
-origin, rebuild the web image with that origin and set the same `ZERO_ORIGIN`
-in `zero-worker/.block`. Keep `0.email` as the definition name; the
-credential links use it. For HTTPS, terminate TLS in front of the router.
+The native definition pins both application images by digest. No image build
+or registry login is needed. Check `/`, `/health`, and
+`/api/public/providers` at `http://0.email.microstacks.local`.
+
+For development, `ZERO_ORIGIN=http://0.email.microstacks.local sh build.sh`
+builds local image tags from the pinned upstream source. To use a different
+public origin, rebuild the web image with that origin and set the same
+`ZERO_ORIGIN` in `zero-worker/.block`. Keep `0.email` as the definition
+name; the credential links use it. For HTTPS, terminate TLS in front of
+the router.
 
 ## Google sign-in
 

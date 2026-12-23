@@ -4,7 +4,7 @@
   "name": "zero-worker",
   "path": "/zero-worker",
   "rank": 2,
-  "image": {"name": "zero-api", "version": "4b642df"},
+  "image": {"name": "docker.io/microstacks/zero-api@sha256:90faa08ec7949f8ccea05c2feeadb8474ec919acbff3497308db1870ddd05320"},
   "command": ["/bin/sh"],
   "args": ["/opt/zero/worker-start.sh"],
   "env": [
