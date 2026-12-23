@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "type": "service",
+  "name": "valkey",
+  "path": "/zero-worker/redis-http/valkey",
+  "rank": 2,
+  "image": {"name": "valkey/valkey", "version": "8.0-alpine"},
+  "command": ["docker-entrypoint.sh"],
+  "args": ["valkey-server", "--appendonly", "yes"],
+  "env": [{"key": "com.microstacks.block.bind", "value": "true"}],
+  "volumes": [{"type": "volume", "source": "zero-valkey", "target": "/data"}],
+  "endpoints": [{"port": 6379, "protocol": "tcp"}],
+  "mode": "relative",
+  "health": {"disabled": true}
+}

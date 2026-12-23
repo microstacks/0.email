@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "type": "component",
+  "name": "zero-worker",
+  "path": "/zero-worker",
+  "rank": 2,
+  "image": {"name": "zero-api", "version": "4b642df"},
+  "command": ["/bin/sh"],
+  "args": ["/opt/zero/worker-start.sh"],
+  "env": [
+    {"key": "com.microstacks.block.bind", "value": "true"},
+    {"key": "com.microstacks.require.endpoint", "value": "127.0.0.1:5432,127.0.0.1:8079"},
+    {"key": "ZERO_ORIGIN", "value": "http://zero.microstacks.local"},
+    {"key": "DATABASE_URL", "value": "secret://127.0.0.1:7373/database-url"},
+    {"key": "REDIS_URL", "value": "http://127.0.0.1:8079"},
+    {"key": "REDIS_TOKEN", "value": "secret://127.0.0.1:7373/redis-http-token"},
+    {"key": "BETTER_AUTH_SECRET", "value": "secret://127.0.0.1:7373/auth-secret"},
+    {"key": "JWT_SECRET", "value": "secret://127.0.0.1:7373/jwt-secret"}
+  ],
+  "volumes": [
+    {"type": "volume", "source": "zero-worker", "target": "/var/lib/zero"},
+    {"type": "volume", "source": "zero-oauth", "target": "/run/zero"}
+  ],
+  "endpoints": [{"port": 8787, "virtual": 80, "protocol": "tcp"}],
+  "mode": "relative",
+  "health": {"disabled": true}
+}

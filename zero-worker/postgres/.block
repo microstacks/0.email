@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "type": "service",
+  "name": "postgres",
+  "path": "/zero-worker/postgres",
+  "rank": 2,
+  "image": {"name": "postgres", "version": "17-alpine"},
+  "command": ["docker-entrypoint.sh"],
+  "args": ["postgres"],
+  "env": [
+    {"key": "com.microstacks.block.bind", "value": "true"},
+    {"key": "POSTGRES_DB", "value": "zerodotemail"},
+    {"key": "POSTGRES_USER", "value": "zero"},
+    {"key": "POSTGRES_PASSWORD", "value": "secret://127.0.0.1:7373/postgres-password"}
+  ],
+  "volumes": [{"type": "volume", "source": "zero-postgres", "target": "/var/lib/postgresql/data"}],
+  "endpoints": [{"port": 5432, "protocol": "tcp"}],
+  "mode": "relative",
+  "health": {"disabled": true}
+}

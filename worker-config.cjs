@@ -39,13 +39,30 @@ const config = {
 
 const credentials = {};
 for (const key of [
-  'BETTER_AUTH_SECRET', 'JWT_SECRET', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET',
-  'REDIS_URL', 'REDIS_TOKEN',
+  'BETTER_AUTH_SECRET', 'JWT_SECRET', 'REDIS_URL', 'REDIS_TOKEN',
 ]) {
   if (!process.env[key]) throw new Error(`Missing required setting: ${key}`);
   credentials[key] = process.env[key];
 }
 credentials.VOICE_SECRET = randomBytes(32).toString('hex');
+let oauth = {};
+try {
+  oauth = JSON.parse(fs.readFileSync('/run/zero/oauth.json', 'utf8'));
+} catch (error) {
+  if (error.code !== 'ENOENT') throw new Error('Invalid /run/zero/oauth.json.');
+}
+if (!oauth || typeof oauth !== 'object' || Array.isArray(oauth)) {
+  throw new Error('/run/zero/oauth.json must contain an object.');
+}
+const googleId = process.env.GOOGLE_CLIENT_ID || oauth.GOOGLE_CLIENT_ID;
+const googleSecret = process.env.GOOGLE_CLIENT_SECRET || oauth.GOOGLE_CLIENT_SECRET;
+if (googleId || googleSecret) {
+  if (typeof googleId !== 'string' || !googleId || typeof googleSecret !== 'string' || !googleSecret) {
+    throw new Error('Google sign-in requires both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.');
+  }
+  credentials.GOOGLE_CLIENT_ID = googleId;
+  credentials.GOOGLE_CLIENT_SECRET = googleSecret;
+}
 for (const key of [
   'AUTUMN_SECRET_KEY', 'RESEND_API_KEY', 'OPENROUTER_API_KEY',
   'KEIKI_API_KEY', 'KEIKI_AGENT_ID', 'KEIKI_WEBHOOK_SECRET',

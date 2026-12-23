@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "type": "gateway",
+  "image": {"name": "caddy", "version": "2"},
+  "command": ["/bin/sh"],
+  "args": ["-ec", "printf '%s\\n' '{\n  admin off\n}\n:80 {\n  @internal path /zero-worker /zero-worker/*\n  @worker path /api /api/* /health /monitoring/sentry /a8n/notify/* /sse /mcp /mcp/* /.well-known/oauth-authorization-server\n  route {\n    respond @internal 404\n    rewrite @worker /zero-worker{uri}\n    reverse_proxy 127.0.0.1:80\n  }\n}' > /tmp/Zero.Caddyfile; exec caddy run --adapter caddyfile --config /tmp/Zero.Caddyfile"],
+  "env": [{"key": "com.microstacks.block.bind", "value": "true"}],
+  "endpoints": [{"port": 80, "protocol": "tcp"}],
+  "mode": "relative",
+  "health": {"disabled": true}
+}

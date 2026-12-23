@@ -1,43 +1,65 @@
 # 0.email on Microstacks
 
-This stack packages [Mail-0/Zero](https://github.com/Mail-0/Zero) at
-`4b642dfd9890a1fdcb1b98a177fe74ca3142c445`. It is a webmail client,
-not a mail server.
+This native Microstacks Block Stack packages [Mail-0/Zero](https://github.com/Mail-0/Zero)
+at `4b642dfd9890a1fdcb1b98a177fe74ca3142c445`. The root `.stack` defines
+the router and each `.block` defines a block. Zero is a webmail client, not a
+mail server.
 
 ```text
 Caddy router :80
   /             Zero web app :3000 (React Router SPA)
   /zero-worker  Zero API :8787 (Wrangler/workerd)
-    /postgres   PostgreSQL 17 :5432
-    /redis-http Upstash-compatible HTTP bridge :8079
-      /valkey   Valkey 8 :6379
+    /credentials  Generated secrets :7373
+    /postgres     PostgreSQL 17 :5432
+      /credentials  Link to generated secrets
+    /redis-http   Upstash-compatible HTTP bridge :8079
+      /credentials  Link to generated secrets
+      /valkey       Valkey 8 :6379
 ```
 
 Caddy forwards the public API paths without losing their original prefix. The
 internal worker namespace, PostgreSQL, and the cache aren't public routes.
 The worker applies upstream Drizzle migrations before serving traffic. Use
 one API instance: its volume holds local Worker state, including Durable
-Objects, KV, and R2. Back up that volume and PostgreSQL.
+Objects, KV, and R2. Back up that volume, PostgreSQL, and the credentials
+volume together.
 
 ## Local preview
 
-1. Set values from `.env.example` in your shell. Generate independent random
-   secrets locally. For Google OAuth, enable Gmail and People APIs and register
-   `<ZERO_ORIGIN>/api/auth/callback/google`. Google restricts callback
-   origins; for real sign-in use an allowed HTTPS test origin.
-2. Run `sh build.sh`. Build on the Microstacks runtime's Docker engine, or
-   transfer the two built images to that engine with `docker save` and
-   `docker load`. Rebuild the web image if the public origin changes. For
-   multi-node use, push the images to a registry and set `ZERO_WEB_IMAGE`
-   and `ZERO_API_IMAGE` to accessible image references.
-3. Run `sh stack.sh`, then `stack deploy zero zero.microstacks.local`. Change
-   the deployment domain to match your origin. For HTTPS, configure TLS on
-   the ingress in front of the Caddy router.
-4. Check `stack ps -r zero.microstacks.local`, the web page at `/`, and the
-   API at `/health` and `/api/public/providers`.
+Build the two application images from the pinned source. The helper builds
+images only; it does not generate or assemble the stack.
+
+```sh
+ZERO_ORIGIN=http://zero.microstacks.local sh build.sh
+```
+
+Make `zero-web:4b642df` and `zero-api:4b642df` available to the Microstacks
+Docker engine. If you built them with a separate engine, use `docker save`
+and `docker load` to transfer them. For multiple nodes, publish both images
+to an accessible registry and update their `.block` references.
+
+From the repository root, deploy the checked-in definition directly:
+
+```sh
+stack deploy --stack . 0.email zero.microstacks.local
+stack ps -r zero.microstacks.local
+```
+
+Check `/`, `/health`, and `/api/public/providers`. For a different public
+origin, rebuild the web image with that origin and set the same `ZERO_ORIGIN`
+in `zero-worker/.block`. Keep `0.email` as the definition name; the
+credential links use it. For HTTPS, terminate TLS in front of the router.
+
+## Google sign-in
+
+The stack generates independent PostgreSQL, Redis, and authentication
+secrets at deployment. To connect Gmail, enable Gmail and People APIs and
+register `<ZERO_ORIGIN>/api/auth/callback/google` in your Google OAuth
+client. Use a Google-approved origin and mount `oauth.json` in the
+`zero-oauth` volume under `/run/zero`. The file takes two keys:
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Keep it out of Git.
 
 This first pass uses local Worker bindings, not upstream's hosted Cloudflare
 resources. Workers AI and Vectorize workflows are disabled for the local
 preview. Feature-specific integrations such as Keiki, Autumn, Resend, and
-OpenRouter are not provisioned. Do not commit credentials or pack a stack
-configured with real secrets. The upstream source is licensed under MIT.
+OpenRouter are not provisioned. The upstream source is licensed under MIT.
