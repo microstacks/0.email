@@ -1,0 +1,14 @@
+{
+	admin off
+}
+
+:80 {
+	@internal path /zero-worker /zero-worker/*
+	@worker path /api /api/* /health /monitoring/sentry /a8n/notify/* /sse /mcp /mcp/* /.well-known/oauth-authorization-server
+
+	route {
+		respond @internal 404
+		rewrite @worker /zero-worker{uri}
+		reverse_proxy 127.0.0.1:80
+	}
+}

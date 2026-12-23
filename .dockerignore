@@ -1,0 +1,5 @@
+*
+!Dockerfile
+!Web.Caddyfile
+!worker-config.cjs
+!worker-start.sh
