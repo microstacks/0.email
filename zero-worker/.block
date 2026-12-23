@@ -10,7 +10,7 @@
   "env": [
     {"key": "com.microstacks.block.bind", "value": "true"},
     {"key": "com.microstacks.require.endpoint", "value": "127.0.0.1:5432,127.0.0.1:8079"},
-    {"key": "ZERO_ORIGIN", "value": "http://zero.microstacks.local"},
+    {"key": "ZERO_ORIGIN", "value": "http://0.email.microstacks.local"},
     {"key": "DATABASE_URL", "value": "secret://127.0.0.1:7373/database-url"},
     {"key": "REDIS_URL", "value": "http://127.0.0.1:8079"},
     {"key": "REDIS_TOKEN", "value": "secret://127.0.0.1:7373/redis-http-token"},

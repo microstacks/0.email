@@ -1,0 +1,79 @@
+name: Publish 0.email images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish-images.yml
+      - Dockerfile
+      - Web.Caddyfile
+      - worker-config.cjs
+      - worker-start.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-zero-images
+
+env:
+  UPSTREAM_SHA: 4b642dfd9890a1fdcb1b98a177fe74ca3142c445
+  ZERO_ORIGIN: http://0.email.microstacks.local
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch pinned Zero source
+        run: |
+          upstream="$RUNNER_TEMP/zero-source"
+          git init "$upstream"
+          git -C "$upstream" fetch --depth 1 https://github.com/Mail-0/Zero.git "$UPSTREAM_SHA"
+          git -C "$upstream" checkout --detach FETCH_HEAD
+      - name: Sign in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build and push images
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          for target in web api; do
+            docker buildx build --platform "linux/$ARCH" \
+              --build-context "upstream=$RUNNER_TEMP/zero-source" \
+              --build-arg "ZERO_ORIGIN=$ZERO_ORIGIN" \
+              --target "$target" --provenance=false \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --output "type=image,push=true,unpack=false,store=false" \
+              --tag "ghcr.io/microstacks/zero-$target:${GITHUB_SHA}-$ARCH" .
+          done
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Sign in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish amd64 and arm64 indexes
+        run: |
+          for target in web api; do
+            image="ghcr.io/microstacks/zero-$target"
+            docker buildx imagetools create \
+              --tag "$image:$GITHUB_SHA" \
+              "$image:${GITHUB_SHA}-amd64" "$image:${GITHUB_SHA}-arm64"
+            docker buildx imagetools inspect "$image:$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          done

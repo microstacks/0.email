@@ -30,7 +30,7 @@ Build the two application images from the pinned source. The helper builds
 images only; it does not generate or assemble the stack.
 
 ```sh
-ZERO_ORIGIN=http://zero.microstacks.local sh build.sh
+ZERO_ORIGIN=http://0.email.microstacks.local sh build.sh
 ```
 
 Make `zero-web:4b642df` and `zero-api:4b642df` available to the Microstacks
@@ -41,8 +41,8 @@ to an accessible registry and update their `.block` references.
 From the repository root, deploy the checked-in definition directly:
 
 ```sh
-stack deploy --stack . 0.email zero.microstacks.local
-stack ps -r zero.microstacks.local
+stack deploy --stack . 0.email
+stack ps -r 0.email.microstacks.local
 ```
 
 Check `/`, `/health`, and `/api/public/providers`. For a different public
