@@ -1,16 +1,18 @@
 {
   "version": 1,
-  "type": "component",
+  "type": "service",
   "name": "zero-worker",
   "path": "/zero-worker",
   "rank": 2,
-  "image": {"name": "docker.io/microstacks/zero-api@sha256:90faa08ec7949f8ccea05c2feeadb8474ec919acbff3497308db1870ddd05320"},
+  "image": {"name": "zero-api", "version": "v0.1-stackhub-v9"},
   "command": ["/bin/sh"],
   "args": ["/opt/zero/worker-start.sh"],
   "env": [
     {"key": "com.microstacks.block.bind", "value": "true"},
-    {"key": "com.microstacks.require.endpoint", "value": "127.0.0.1:5432,127.0.0.1:8079"},
-    {"key": "ZERO_ORIGIN", "value": "http://0.email.microstacks.local"},
+    {"key": "com.microstacks.require.endpoint", "value": "127.0.0.1:5432,127.0.0.1:8079,127.0.0.1:18191"},
+    {"key": "ZERO_ORIGIN", "value": "https://0-email-v01.microstacks.local"},
+    {"key": "ZERO_STACKHUB_ISSUER", "value": "https://stackhub-oauth.onrender.com"},
+    {"key": "ZERO_MODELS_ENABLED", "value": "1"},
     {"key": "DATABASE_URL", "value": "secret://127.0.0.1:7373/database-url"},
     {"key": "REDIS_URL", "value": "http://127.0.0.1:8079"},
     {"key": "REDIS_TOKEN", "value": "secret://127.0.0.1:7373/redis-http-token"},
@@ -18,10 +20,11 @@
     {"key": "JWT_SECRET", "value": "secret://127.0.0.1:7373/jwt-secret"}
   ],
   "volumes": [
-    {"type": "volume", "source": "zero-worker", "target": "/var/lib/zero"},
-    {"type": "volume", "source": "zero-oauth", "target": "/run/zero"}
+    {"type": "volume", "source": "zero-worker-v01", "target": "/var/lib/zero"},
+    {"type": "volume", "source": "zero-stack-auth-key-v01", "target": "/run/zero-stack", "readOnly": true},
+    {"type": "volume", "source": "zero-model-key-v01", "target": "/mail-model-key", "readOnly": true}
   ],
-  "endpoints": [{"port": 8787, "virtual": 80, "protocol": "tcp"}],
+  "endpoints": [{"port": 8787, "virtual": 18887, "protocol": "tcp"}],
   "mode": "relative",
   "health": {"disabled": true}
 }

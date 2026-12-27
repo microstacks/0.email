@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "type": "service",
+  "name": "models",
+  "path": "/zero-worker/stack-auth/models",
+  "rank": 2,
+  "image": {"name": "zero-models", "version": "v0.1-sso-v1"},
+  "link": "0.email/models",
+  "endpoints": [{"port": 8788, "virtual": 18194, "protocol": "tcp"}],
+  "mode": "relative"
+}

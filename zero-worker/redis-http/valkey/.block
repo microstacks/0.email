@@ -8,7 +8,7 @@
   "command": ["docker-entrypoint.sh"],
   "args": ["valkey-server", "--appendonly", "yes"],
   "env": [{"key": "com.microstacks.block.bind", "value": "true"}],
-  "volumes": [{"type": "volume", "source": "zero-valkey", "target": "/data"}],
+  "volumes": [{"type": "volume", "source": "zero-valkey-v01", "target": "/data"}],
   "endpoints": [{"port": 6379, "protocol": "tcp"}],
   "mode": "relative",
   "health": {"disabled": true}

@@ -5,7 +5,7 @@
   "path": "/",
   "hash": "3c2f746b0a55e45ee86b5a791a8a91ce",
   "rank": 1,
-  "image": {"name": "docker.io/microstacks/zero-web@sha256:d61efc33c4d1b79a9d3e0dcd8723aabec324c82dccbfe35291842df5bd157852"},
+  "image": {"name": "zero-web", "version": "v0.1-stackhub-v8"},
   "command": ["caddy"],
   "args": ["run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"],
   "env": [{"key": "com.microstacks.block.bind", "value": "true"}],

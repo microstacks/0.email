@@ -13,7 +13,7 @@
     {"key": "POSTGRES_USER", "value": "zero"},
     {"key": "POSTGRES_PASSWORD", "value": "secret://127.0.0.1:7373/postgres-password"}
   ],
-  "volumes": [{"type": "volume", "source": "zero-postgres", "target": "/var/lib/postgresql/data"}],
+  "volumes": [{"type": "volume", "source": "zero-postgres-v01", "target": "/var/lib/postgresql/data"}],
   "endpoints": [{"port": 5432, "protocol": "tcp"}],
   "mode": "relative",
   "health": {"disabled": true}

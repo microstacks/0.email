@@ -7,7 +7,12 @@ on:
       - .github/workflows/publish-images.yml
       - Dockerfile
       - Web.Caddyfile
+      - patch-zero-auth.cjs
+      - patch-zero-web.cjs
+      - patch-zero-models.cjs
+      - 'integration/**'
       - worker-config.cjs
+      - worker-runtime.cjs
       - worker-start.sh
   workflow_dispatch:
 
@@ -19,8 +24,9 @@ concurrency:
   group: publish-zero-images
 
 env:
-  UPSTREAM_SHA: 4b642dfd9890a1fdcb1b98a177fe74ca3142c445
-  ZERO_ORIGIN: http://0.email.microstacks.local
+  UPSTREAM_SHA: 3136e8604ad0818a0b3df32f217e9eaaab2dae68
+  MODELS_SHA: 037ea0626535dc723f9982f3924bb5959faccec8
+  ZERO_ORIGIN: https://0-email-v01.microstacks.local
 
 jobs:
   build:
@@ -41,6 +47,10 @@ jobs:
           git init "$upstream"
           git -C "$upstream" fetch --depth 1 https://github.com/Mail-0/Zero.git "$UPSTREAM_SHA"
           git -C "$upstream" checkout --detach FETCH_HEAD
+          models="$RUNNER_TEMP/models-source"
+          git init "$models"
+          git -C "$models" fetch --depth 1 https://github.com/Stackhub-cloud/models.git "$MODELS_SHA"
+          git -C "$models" checkout --detach FETCH_HEAD
       - name: Sign in to GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -49,12 +59,16 @@ jobs:
         env:
           ARCH: ${{ matrix.arch }}
         run: |
-          for target in web api; do
+          for target in web api models; do
+            revision="$UPSTREAM_SHA"
+            if [ "$target" = models ]; then revision="$MODELS_SHA"; fi
             docker buildx build --platform "linux/$ARCH" \
               --build-context "upstream=$RUNNER_TEMP/zero-source" \
+              --build-context "models-source=$RUNNER_TEMP/models-source" \
               --build-arg "ZERO_ORIGIN=$ZERO_ORIGIN" \
               --target "$target" --provenance=false \
               --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$revision" \
               --output "type=image,push=true,unpack=false,store=false" \
               --tag "ghcr.io/microstacks/zero-$target:${GITHUB_SHA}-$ARCH" .
           done
@@ -70,7 +84,7 @@ jobs:
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - name: Publish amd64 and arm64 indexes
         run: |
-          for target in web api; do
+          for target in web api models; do
             image="ghcr.io/microstacks/zero-$target"
             docker buildx imagetools create \
               --tag "$image:$GITHUB_SHA" \

@@ -3,9 +3,10 @@
   "type": "gateway",
   "image": {"name": "caddy", "version": "2"},
   "command": ["/bin/sh"],
-  "args": ["-ec", "printf '%s\\n' '{\n  admin off\n}\n:80 {\n  @internal path /zero-worker /zero-worker/*\n  @worker path /api /api/* /agents/* /health /monitoring/sentry /a8n/notify/* /sse /mcp /mcp/* /.well-known/oauth-authorization-server\n  route {\n    respond @internal 404\n    rewrite @worker /zero-worker{uri}\n    reverse_proxy 127.0.0.1:80\n  }\n}' > /tmp/Zero.Caddyfile; exec caddy run --adapter caddyfile --config /tmp/Zero.Caddyfile"],
+  "args": ["-ec", "printf '%s\\n' '{\n  admin off\n  auto_https disable_redirects\n}\nhttp://0-email-v01.microstacks.local {\n  redir https://0-email-v01.microstacks.local{uri} 308\n}\nhttps://0-email-v01.microstacks.local {\n  tls /run/microstacks/tls/local/wildcard.crt /run/microstacks/tls/local/wildcard.key\n  reverse_proxy 127.0.0.1:80\n}' > /tmp/Zero.Caddyfile; exec caddy run --adapter caddyfile --config /tmp/Zero.Caddyfile"],
   "env": [{"key": "com.microstacks.block.bind", "value": "true"}],
-  "endpoints": [{"port": 80, "protocol": "tcp"}],
+  "endpoints": [{"port": 80, "protocol": "tcp"}, {"port": 443, "protocol": "tcp"}],
+  "volumes": [{"type": "volume", "source": "microstacks-local-tls", "target": "/run/microstacks/tls", "readOnly": true}],
   "mode": "relative",
   "health": {"disabled": true}
 }

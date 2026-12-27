@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "type": "service",
+  "name": "models",
+  "path": "/models",
+  "rank": 2,
+  "image": {"name": "zero-models", "version": "v0.1-sso-v1"},
+  "command": ["node"],
+  "args": ["--input-type=module", "-e", "import { serveLocalSSO } from '/opt/zero-models/local-sso.mjs'; await serveLocalSSO(process.env);"],
+  "env": [
+    {"key": "com.microstacks.block.bind", "value": "true"},
+    {"key": "MODELS_PUBLIC_ORIGIN", "value": "https://0-email-v01.microstacks.local"},
+    {"key": "MODELS_STACKHUB_ORIGIN", "value": "https://stackhub-oauth.onrender.com"},
+    {"key": "MODELS_MAIL_CLIENT", "value": "1"}
+  ],
+  "endpoints": [
+    {"port": 8788, "virtual": 18194, "protocol": "tcp"},
+    {"port": 8789, "virtual": 18193, "protocol": "tcp"}
+  ],
+  "volumes": [
+    {"type": "volume", "source": "zero-models-state-v01", "target": "/models-state"},
+    {"type": "volume", "source": "zero-stack-sessions-v01", "target": "/stack-sessions", "readOnly": true},
+    {"type": "volume", "source": "zero-model-key-v01", "target": "/mail-model-key"}
+  ],
+  "mode": "relative",
+  "health": {"disabled": true}
+}

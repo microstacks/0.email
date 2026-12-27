@@ -3,7 +3,25 @@
 }
 
 :3000 {
-	root * /srv
-	try_files {path} /index.html
-	file_server
+	@internal path /zero-worker /zero-worker/* /session /_models /_models/* /v1 /v1/*
+	@models path /models/connect /models/connect/*
+	@loginCallback {
+		path /login
+		query state=*
+	}
+	@gmailCallback path /google/complete
+	@worker path /api /api/* /agents/* /health /monitoring/sentry /a8n/notify/* /sse /mcp /mcp/* /.well-known/oauth-authorization-server
+	route {
+		respond @internal 404
+		reverse_proxy @models 127.0.0.1:18194
+		rewrite /login/complete /api/stack/models-complete
+		rewrite @loginCallback /api/stack/login
+		rewrite @gmailCallback /api/stack/gmail/complete
+		reverse_proxy @worker 127.0.0.1:18887 {
+			header_up X-Forwarded-Proto https
+		}
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
 }

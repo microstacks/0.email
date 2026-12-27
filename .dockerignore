@@ -3,3 +3,9 @@
 !Web.Caddyfile
 !worker-config.cjs
 !worker-start.sh
+!worker-runtime.cjs
+!patch-zero-auth.cjs
+!patch-zero-models.cjs
+!patch-zero-web.cjs
+!integration
+!integration/**

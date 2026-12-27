@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "type": "service",
+  "name": "google-auth",
+  "path": "/zero-worker/google-auth",
+  "rank": 2,
+  "image": {"name": "microstacks/google-authorization@sha256:126d6157dede33221960b6f2cecb9650ae30dd4e7891ef61d765c2f3adfb65ff"},
+  "command": ["/usr/local/bin/google-authorization"],
+  "env": [
+    {"key": "com.microstacks.block.bind", "value": "true"},
+    {"key": "GOOGLE_AUTHORIZATION_STACKHUB_HOST", "value": "stackhub-oauth.onrender.com"},
+    {"key": "GOOGLE_AUTHORIZATION_PROFILE", "value": "gmail-api"}
+  ],
+  "endpoints": [{"port": 8787, "virtual": 18190, "protocol": "tcp"}],
+  "mode": "relative",
+  "health": {"disabled": true}
+}

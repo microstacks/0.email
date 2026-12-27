@@ -1,7 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
-const { randomBytes } = require('node:crypto');
+const { createHmac, randomBytes } = require('node:crypto');
 const ts = require('typescript');
 
 const parsed = ts.parseConfigFileTextToJson(
@@ -9,14 +9,14 @@ const parsed = ts.parseConfigFileTextToJson(
   fs.readFileSync('wrangler.jsonc', 'utf8'),
 );
 if (parsed.error) throw new Error('Could not parse the upstream Wrangler configuration.');
-const { name, main, compatibility_date, compatibility_flags, env } = parsed.config;
+const { name, compatibility_date, compatibility_flags, env } = parsed.config;
 const local = env.local;
 const origin = new URL(process.env.ZERO_ORIGIN);
 
 // Keep the upstream binding names, but never connect to its Cloudflare account.
 const config = {
   name,
-  main,
+  main: '.microstacks-worker/main.js',
   compatibility_date,
   compatibility_flags,
   durable_objects: local.durable_objects,
@@ -34,6 +34,8 @@ const config = {
     VITE_PUBLIC_APP_URL: origin.origin,
     VITE_PUBLIC_BACKEND_URL: origin.origin,
     DISABLE_WORKFLOWS: 'true',
+    DISABLE_CALLS: 'true',
+    ZERO_MODELS_ENABLED: process.env.ZERO_MODELS_ENABLED || '',
   },
 };
 
@@ -45,23 +47,18 @@ for (const key of [
   credentials[key] = process.env[key];
 }
 credentials.VOICE_SECRET = randomBytes(32).toString('hex');
-let oauth = {};
-try {
-  oauth = JSON.parse(fs.readFileSync('/run/zero/oauth.json', 'utf8'));
-} catch (error) {
-  if (error.code !== 'ENOENT') throw new Error('Invalid /run/zero/oauth.json.');
+const issuer = new URL(process.env.ZERO_STACKHUB_ISSUER);
+if (origin.protocol !== 'https:' || issuer.protocol !== 'https:' || issuer.origin !== process.env.ZERO_STACKHUB_ISSUER) {
+  throw new Error('Zero and StackHub sign-in require HTTPS origins.');
 }
-if (!oauth || typeof oauth !== 'object' || Array.isArray(oauth)) {
-  throw new Error('/run/zero/oauth.json must contain an object.');
-}
-const googleId = process.env.GOOGLE_CLIENT_ID || oauth.GOOGLE_CLIENT_ID;
-const googleSecret = process.env.GOOGLE_CLIENT_SECRET || oauth.GOOGLE_CLIENT_SECRET;
-if (googleId || googleSecret) {
-  if (typeof googleId !== 'string' || !googleId || typeof googleSecret !== 'string' || !googleSecret) {
-    throw new Error('Google sign-in requires both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.');
-  }
-  credentials.GOOGLE_CLIENT_ID = googleId;
-  credentials.GOOGLE_CLIENT_SECRET = googleSecret;
+credentials.ZERO_STACKHUB_ISSUER = issuer.origin;
+credentials.ZERO_STACKHUB_ROUTER_KEY = fs.readFileSync('/run/zero-stack/key', 'utf8').trim();
+if (!/^[A-Za-z0-9_-]{43}$/.test(credentials.ZERO_STACKHUB_ROUTER_KEY)) throw new Error('Invalid StackHub router key.');
+credentials.ZERO_GMAIL_INSTALLATION = createHmac('sha256', credentials.BETTER_AUTH_SECRET)
+  .update('zero-shared-gmail-v1').digest('base64url');
+if (process.env.ZERO_MODELS_ENABLED === '1') {
+  credentials.ZERO_MODELS_KEY = fs.readFileSync('/mail-model-key/key', 'utf8').trim();
+  if (!/^[A-Za-z0-9_-]{43}$/.test(credentials.ZERO_MODELS_KEY)) throw new Error('Invalid private Models key.');
 }
 for (const key of [
   'AUTUMN_SECRET_KEY', 'RESEND_API_KEY', 'OPENROUTER_API_KEY',
